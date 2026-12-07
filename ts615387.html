@@ -56,7 +56,7 @@
 
     // Título com o último valor lido
     const ultimo = dados.length ? dados[dados.length - 1].y : null;
-    const textoValor = ultimo !== null ? ultimo.toFixed(1) + g.unidade : "--";
+    const textoValor = ultimo !== null ? ultimo.toFixed(2) + g.unidade : "--";
     document.getElementById(g.titulo).textContent = `${g.nome} (${textoValor})`;
 
     if (!charts[g.canvas]) {
