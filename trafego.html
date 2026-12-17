@@ -8,12 +8,11 @@
 // ============ CONFIGURAÇÃO: edita só este bloco ============
 
 const LOCALIZACOES = [
-  { nome: "Frei Bartolomeu",
-    inicio: "41.54562474911516,-8.404529127870585",          // latitude,longitude
-    fim:    "41.54476555914905,-8.404260906979614" },
-  { nome: "31 de Janeiro",
-    inicio: "41.5607,-8.3972",
-    via:    ["41.5479539139607,-8.414652458629446"],        // opcional: pontos intermédios
+  { nome: "Frei Bartolomeu",          // Minho Center → Braga Parque
+    inicio: "41.54476555914905,-8.404260906979614",
+    fim:    "41.54562474911516,-8.404529127870585" },
+  { nome: "31 de Janeiro",            // → Largo da Senhora-a-Branca
+    inicio: "41.5479539139607,-8.414652458629446",
     fim:    "41.54872473850567,-8.415239862384569" },
 ];
 
@@ -21,7 +20,7 @@ const LOCALIZACOES = [
 const CHAVE_TOMTOM = "";
 
 const INTERVALO_SEGUNDOS = 120;
-const ATRASO_MINIMO = 60;   // abaixo deste atraso (segundos) fica sempre verde
+const ATRASO_MINIMO = 20;   // abaixo deste atraso (segundos) fica sempre verde
 const RACIO_AMARELO = 1.15; // acima disto: amarelo
 const RACIO_VERMELHO = 1.4; // acima disto: vermelho
 
