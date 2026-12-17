@@ -92,7 +92,7 @@ const linhas = LOCALIZACOES.map(local => {
   li.innerHTML =
     '<div><div class="nome"></div><div class="detalhe">A aguardar…</div></div>' +
     '<div class="semaforo" role="img" aria-label="sem dados">' +
-    '<span class="luz vermelho"></span><span class="luz amarelo"></span><span class="luz verde"></span></div>';
+    '<span class="luz verde"></span><span class="luz amarelo"></span><span class="luz vermelho"></span></div>';
   li.querySelector(".nome").textContent = local.nome;
   $("lista").appendChild(li);
   return li;
