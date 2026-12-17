@@ -9,13 +9,19 @@
 
 const ORIGEM = "41.537693956480396,-8.403692434543432";
 
-// "via" é o ponto que obriga a passar pela rua pretendida
+// "via" é uma lista de pontos que obrigam a seguir o caminho pretendido.
+// Ponha os pontos pela ordem do trajeto; prefira cruzamentos e rotundas.
 const PERCURSOS = [
   { nome: "Dom Diogo", rua: "pela Frei Bartolomeu",
-    via:     "41.54476555914905,-8.404260906979614",
+    via: [
+      "41.54476555914905,-8.404260906979614",
+      "41.56002255761919,-8.408426329112055",
+    ],
     destino: "41.56106424352158,-8.415294465710984" },
   { nome: "Externato", rua: "pela 31 de Janeiro",
-    via:     "41.5479539139607,-8.414652458629446",
+    via: [
+      "41.5479539139607,-8.414652458629446",
+    ],
     destino: "41.55187991332122,-8.420294461439086" },
 ];
 
@@ -108,8 +114,9 @@ const linhas = PERCURSOS.map(p => {
     '<span class="luz verde"></span><span class="luz amarelo"></span><span class="luz vermelho"></span></div>';
   li.querySelector(".nome").textContent = `${p.nome} (${p.rua})`;
   const mapa = document.createElement("a");
+  const waypoints = p.via.slice(0, 9).join("|");
   mapa.href = "https://www.google.com/maps/dir/?api=1&travelmode=driving" +
-    `&origin=${ORIGEM}&waypoints=${p.via}&destination=${p.destino}`;
+    `&origin=${ORIGEM}&waypoints=${encodeURIComponent(waypoints)}&destination=${p.destino}`;
   mapa.target = "_blank";
   mapa.rel = "noopener";
   mapa.textContent = "ver no mapa";
@@ -128,7 +135,7 @@ function mostrar(li, cor, texto) {
 }
 
 async function consultar(p) {
-  const pontos = [ORIGEM, p.via, p.destino].map(c => c.replace(/\s/g, "")).join(":");
+  const pontos = [ORIGEM, ...p.via, p.destino].map(c => c.replace(/\s/g, "")).join(":");
   const url = `https://api.tomtom.com/routing/1/calculateRoute/${pontos}/json` +
     `?key=${encodeURIComponent(chave)}&traffic=true&travelMode=car` +
     `&computeTravelTimeFor=all&routeRepresentation=summaryOnly`;
