@@ -3,23 +3,40 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Semáforo de trânsito</title>
+<title>Percurso mais rápido</title>
 <script>
 // ============ CONFIGURAÇÃO: edita só este bloco ============
 
-// Em cada local, um ponto na rua a medir: "latitude,longitude"
-const LOCALIZACOES = [
-  { nome: "Av. Frei Bartolomeu", ponto: "41.548579645287774,-8.405312329841676" },  // para o Braga Parque
-  { nome: "Av. 31 de Janeiro",   ponto: "41.5479539139607,-8.414652458629446" },   // para a Senhora-a-Branca
+const ORIGEM = "41.537693956480396,-8.403692434543432";
+
+// "via" é uma lista de pontos que obrigam a seguir o caminho pretendido.
+// Ponha os pontos pela ordem do trajeto; prefira cruzamentos e rotundas.
+const PERCURSOS = [
+  { nome: "Dom Diogo", rua: "pela Frei Bartolomeu",
+    via: [
+      "41.53605055963227,-8.408045503730865",
+      "41.54476555914905,-8.404260906979614",
+      "41.56002255761919,-8.408426329112055",
+    ],
+    destino: "41.56106424352158,-8.415294465710984" },
+  { nome: "Externato", rua: "pela 31 de Janeiro",
+    via: [
+      "41.53730036391413,-8.410275760446757",
+      "41.54176301938748,-8.411400018310745",
+      "41.544493078207644,-8.412217057815498",
+      "41.5479539139607,-8.414652458629446",
+    ],
+    destino: "41.55187991332122,-8.420294461439086" },
 ];
 
 // Deixa vazio para a página pedir a chave e guardá-la só neste browser.
 const CHAVE_TOMTOM = "";
 
 const INTERVALO_SEGUNDOS = 120;
-// Velocidade atual em percentagem da velocidade com a estrada livre
-const LIMITE_VERDE = 75;    // a partir daqui: verde
-const LIMITE_AMARELO = 50;  // a partir daqui: amarelo; abaixo: vermelho
+const ATRASO_MINIMO = 60;    // abaixo deste atraso (segundos) fica sempre verde
+const RACIO_AMARELO = 1.15;  // acima disto: amarelo
+const RACIO_VERMELHO = 1.4;  // acima disto: vermelho
+const EMPATE_SEGUNDOS = 60;  // diferença inferior a isto conta como empate
 
 // ===========================================================
 </script>
@@ -51,13 +68,17 @@ const LIMITE_AMARELO = 50;  // a partir daqui: amarelo; abaixo: vermelho
   form { display:flex; gap:8px; margin-bottom:16px; }
   form[hidden] { display:none; }
   input { flex:1; min-width:0; font:inherit; padding:8px 10px; border-radius:8px; border:1px solid var(--suave); }
+  #resultado { background:var(--cartao); border-radius:12px; padding:16px; margin-bottom:14px;
+               font-size:1.15rem; font-weight:700; }
+  li.melhor { outline:2px solid #22c55e; }
+  .detalhe a { color:inherit; }
   footer { margin-top:16px; font-size:.85rem; color:var(--suave); }
   footer button { padding:4px 10px; }
 </style>
 </head>
 <body>
 <main>
-  <h1>Semáforo de trânsito</h1>
+  <h1>Percurso mais rápido</h1>
   <div class="barra">
     <div>
       <div id="contador" aria-hidden="true"></div>
@@ -70,6 +91,8 @@ const LIMITE_AMARELO = 50;  // a partir daqui: amarelo; abaixo: vermelho
     <input id="chave" type="password" placeholder="Chave da API TomTom" autocomplete="off" required>
     <button>Guardar</button>
   </form>
+
+  <div id="resultado" role="status">A calcular…</div>
 
   <ul id="lista"></ul>
 
@@ -87,13 +110,24 @@ let proxima = 0;
 let aAtualizar = false;
 
 // Cria uma linha por localização
-const linhas = LOCALIZACOES.map(local => {
+const linhas = PERCURSOS.map(p => {
   const li = document.createElement("li");
   li.innerHTML =
     '<div><div class="nome"></div><div class="detalhe">A aguardar…</div></div>' +
     '<div class="semaforo" role="img" aria-label="sem dados">' +
     '<span class="luz verde"></span><span class="luz amarelo"></span><span class="luz vermelho"></span></div>';
-  li.querySelector(".nome").textContent = local.nome;
+  li.querySelector(".nome").textContent = `${p.nome} (${p.rua})`;
+  const mapa = document.createElement("a");
+  const waypoints = p.via.slice(0, 9).join("|");
+  mapa.href = "https://www.google.com/maps/dir/?api=1&travelmode=driving" +
+    `&origin=${ORIGEM}&waypoints=${encodeURIComponent(waypoints)}&destination=${p.destino}`;
+  mapa.target = "_blank";
+  mapa.rel = "noopener";
+  mapa.textContent = "ver no mapa";
+  const ligacao = document.createElement("div");
+  ligacao.className = "detalhe";
+  ligacao.appendChild(mapa);
+  li.firstChild.appendChild(ligacao);
   $("lista").appendChild(li);
   return li;
 });
@@ -104,23 +138,52 @@ function mostrar(li, cor, texto) {
   li.querySelectorAll(".luz").forEach(l => l.classList.toggle("acesa", l.classList.contains(cor)));
 }
 
-async function consultar(local) {
-  const url = "https://api.tomtom.com/traffic/services/4/flowSegmentData/absolute/18/json" +
-    `?point=${local.ponto.replace(/\s/g, "")}&unit=kmph&key=${encodeURIComponent(chave)}`;
+async function consultar(p) {
+  const pontos = [ORIGEM, ...p.via, p.destino].map(c => c.replace(/\s/g, "")).join(":");
+  const url = `https://api.tomtom.com/routing/1/calculateRoute/${pontos}/json` +
+    `?key=${encodeURIComponent(chave)}&traffic=true&travelMode=car` +
+    `&computeTravelTimeFor=all&routeRepresentation=summaryOnly`;
   const resposta = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(15000) });
   if (!resposta.ok) {
-    const motivos = { 400: "ponto inválido ou sem dados", 403: "chave recusada", 429: "limite de pedidos atingido" };
+    const motivos = { 400: "coordenadas inválidas", 403: "chave recusada", 429: "limite de pedidos atingido" };
     throw new Error(motivos[resposta.status] || `erro ${resposta.status}`);
   }
-  return (await resposta.json()).flowSegmentData;
+  return (await resposta.json()).routes[0].summary;
 }
 
-function avaliar(d) {
-  if (d.roadClosure) return { cor: "vermelho", texto: "Estrada cortada" };
-  const percentagem = 100 * d.currentSpeed / d.freeFlowSpeed;
-  const cor = percentagem >= LIMITE_VERDE ? "verde"
-            : percentagem >= LIMITE_AMARELO ? "amarelo" : "vermelho";
-  return { cor, texto: `${d.currentSpeed} km/h (livre: ${d.freeFlowSpeed} km/h) · confiança ${Math.round(d.confidence * 100)}%` };
+const emMinutos = seg => `${Math.floor(seg / 60)} min ${String(Math.round(seg % 60)).padStart(2, "0")} s`;
+
+function avaliar(s) {
+  const semTransito = s.noTrafficTravelTimeInSeconds;
+  const atraso = Math.max(0, s.travelTimeInSeconds - semTransito);
+  const racio = s.travelTimeInSeconds / semTransito;
+  let cor = "verde";
+  if (atraso >= ATRASO_MINIMO && racio > RACIO_AMARELO) {
+    cor = racio > RACIO_VERMELHO ? "vermelho" : "amarelo";
+  }
+  const extra = atraso >= 30 ? `+${emMinutos(atraso)} de trânsito` : "sem atraso";
+  const km = (s.lengthInMeters / 1000).toFixed(1).replace(".", ",");
+  return { cor, segundos: s.travelTimeInSeconds,
+           texto: `${emMinutos(s.travelTimeInSeconds)} · ${km} km · ${extra}` };
+}
+
+function compararPercursos(tempos) {
+  linhas.forEach(li => li.classList.remove("melhor"));
+  if (tempos.some(t => t === null)) {
+    $("resultado").textContent = "Sem dados suficientes para comparar";
+    return;
+  }
+  const minimo = Math.min(...tempos);
+  const diferenca = Math.max(...tempos) - minimo;
+  if (diferenca === 0) {
+    $("resultado").textContent = "Empate: os dois demoram o mesmo";
+    return;
+  }
+  const i = tempos.indexOf(minimo);
+  linhas[i].classList.add("melhor");
+  const titulo = diferenca < EMPATE_SEGUNDOS ? "Ligeiramente mais rápido" : "Mais rápido";
+  $("resultado").textContent =
+    `${titulo}: ${PERCURSOS[i].nome}, ${PERCURSOS[i].rua} (menos ${emMinutos(diferenca)})`;
 }
 
 async function atualizar() {
@@ -131,10 +194,12 @@ async function atualizar() {
   $("contador").textContent = "A atualizar…";
 
   let falhas = 0;
+  const tempos = PERCURSOS.map(() => null);
   // Um pedido de cada vez, para não ultrapassar o limite por segundo
-  for (const [i, local] of LOCALIZACOES.entries()) {
+  for (const [i, p] of PERCURSOS.entries()) {
     try {
-      const r = avaliar(await consultar(local));
+      const r = avaliar(await consultar(p));
+      tempos[i] = r.segundos;
       mostrar(linhas[i], r.cor, r.texto);
     } catch (e) {
       falhas++;
@@ -143,6 +208,8 @@ async function atualizar() {
     }
     await new Promise(ok => setTimeout(ok, 250));
   }
+
+  compararPercursos(tempos);
 
   const hora = new Date().toLocaleTimeString("pt-PT");
   $("ultima").textContent = falhas ? `Última tentativa: ${hora} (${falhas} com erro)` : `Atualizado às ${hora}`;
