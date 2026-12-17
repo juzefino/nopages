@@ -207,7 +207,7 @@ bola(.06,0xe39a74,0,.97,-.31,tronco);
 
 /* peças */
 const TIPOS={
-  fita:{nome:'Fita-cola',max:3,frase:'Mais fita! Fica como novo'},
+  fita:{nome:'Fita-cola',max:3,frase:'Mais fita! Está quase novo...'},
   porta:{nome:'Porta',max:2,frase:'Porta nova, agora já não chia...'}
 };
 const ORDEM=['fita','porta','fita','porta','fita'];
@@ -247,7 +247,7 @@ $('som').onclick=e=>{mudo=!mudo;e.target.textContent='Som: '+(mudo?'desligado':'
 
 /* jogo */
 let jogo=false,x=0,tempo=0,prox=0,buracos=0,susto=0,msgT=0,objetos=[],tecla={},toque=0;
-const MINUTOS_POR_SEGUNDO=1.5; /* velocidade do relógio */
+const MINUTOS_POR_SEGUNDO=2; /* velocidade do relógio */
 const hora=()=>{const m=9*60+Math.floor(tempo*MINUTOS_POR_SEGUNDO);return String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
 function diz(t){$('msg').textContent=t;msgT=1.8}
 function comeca(){
