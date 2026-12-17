@@ -164,14 +164,15 @@ function compararPercursos(tempos) {
   }
   const minimo = Math.min(...tempos);
   const diferenca = Math.max(...tempos) - minimo;
-  if (diferenca < EMPATE_SEGUNDOS) {
-    $("resultado").textContent = "Empate: menos de 1 minuto de diferença";
+  if (diferenca === 0) {
+    $("resultado").textContent = "Empate: os dois demoram o mesmo";
     return;
   }
   const i = tempos.indexOf(minimo);
   linhas[i].classList.add("melhor");
+  const titulo = diferenca < EMPATE_SEGUNDOS ? "Quase empate, mas mais rápido" : "Mais rápido";
   $("resultado").textContent =
-    `Mais rápido: ${PERCURSOS[i].nome}, ${PERCURSOS[i].rua} (menos ${emMinutos(diferenca)})`;
+    `${titulo}: ${PERCURSOS[i].nome}, ${PERCURSOS[i].rua} (menos ${emMinutos(diferenca)})`;
 }
 
 async function atualizar() {
