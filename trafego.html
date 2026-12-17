@@ -105,7 +105,7 @@ function mostrar(li, cor, texto) {
 }
 
 async function consultar(local) {
-  const url = "https://api.tomtom.com/traffic/services/4/flowSegmentData/absolute/10/json" +
+  const url = "https://api.tomtom.com/traffic/services/4/flowSegmentData/absolute/18/json" +
     `?point=${local.ponto.replace(/\s/g, "")}&unit=kmph&key=${encodeURIComponent(chave)}`;
   const resposta = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(15000) });
   if (!resposta.ok) {
