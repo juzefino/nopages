@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chuva em Braga (Fraião) – 24h</title>
+<style>
+  :root {
+    --bg:#f4f6f9; --card:#fff; --text:#16202c; --muted:#6a7787; --line:#e3e8ee;
+    --dry:#c9d1da; --light:#7dc3f0; --mod:#3b8fe0; --heavy:#1f4fb8; --vheavy:#6a2fb0;
+    --now:#e8590c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg:#0e141b; --card:#16202b; --text:#e8eef5; --muted:#8c9aab; --line:#243242;
+      --dry:#3a4757; --light:#5bb0e6; --mod:#4a9bf0; --heavy:#5f82ee; --vheavy:#a77bec;
+      --now:#ff8a4c;
+    }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text);
+    font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  .wrap { max-width:640px; margin:0 auto; padding:16px 14px 40px; }
+  h1 { font-size:20px; margin:4px 0 2px; }
+  .sub { color:var(--muted); font-size:13px; margin-bottom:14px; }
+  .summary { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
+  .box { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 12px; }
+  .box .k { color:var(--muted); font-size:12px; }
+  .box .v { font-size:22px; font-weight:650; }
+  .list { background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  .row { display:grid; grid-template-columns:78px 28px 1fr 74px; gap:8px; align-items:center;
+    padding:9px 12px; border-top:1px solid var(--line); }
+  .row:first-child { border-top:0; }
+  .row.past { opacity:.78; }
+  .row.now { background:color-mix(in srgb, var(--now) 12%, transparent); box-shadow:inset 3px 0 0 var(--now); }
+  .hora { font-variant-numeric:tabular-nums; font-weight:600; font-size:14px; }
+  .hora small { display:block; font-weight:400; color:var(--muted); font-size:11px; }
+  .ico { font-size:20px; text-align:center; }
+  .bar { height:10px; border-radius:5px; background:var(--line); overflow:hidden; }
+  .bar i { display:block; height:100%; border-radius:5px; }
+  .desc { font-size:12px; color:var(--muted); margin-top:3px; }
+  .mm { text-align:right; font-variant-numeric:tabular-nums; font-weight:650; }
+  .mm small { display:block; font-weight:400; color:var(--muted); font-size:11px; }
+  .sep { padding:5px 12px; font-size:11px; letter-spacing:.06em; text-transform:uppercase;
+    color:var(--muted); background:color-mix(in srgb, var(--line) 55%, transparent);
+    border-top:1px solid var(--line); }
+  .legend { display:flex; flex-wrap:wrap; gap:6px 14px; margin:12px 2px; font-size:12px; color:var(--muted); }
+  .legend span::before { content:""; display:inline-block; width:10px; height:10px; border-radius:3px;
+    background:var(--c); margin-right:5px; vertical-align:-1px; }
+  .foot { color:var(--muted); font-size:12px; margin-top:10px; }
+  button { font:inherit; padding:6px 12px; border-radius:8px; border:1px solid var(--line);
+    background:var(--card); color:var(--text); cursor:pointer; }
+  .err { background:var(--card); border:1px solid var(--now); border-radius:12px; padding:12px; }
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🌧️ Chuva em Braga (Fraião)</h1>
+  <div class="sub" id="sub">A carregar…</div>
+
+  <div class="summary">
+    <div class="box"><div class="k">Choveu nas últimas 12h</div><div class="v" id="sumPast">–</div></div>
+    <div class="box"><div class="k">Previsto nas próximas 12h</div><div class="v" id="sumFut">–</div></div>
+  </div>
+
+  <div id="out"></div>
+
+  <div class="legend">
+    <span style="--c:var(--dry)">Seco (&lt;0,1 mm)</span>
+    <span style="--c:var(--light)">Fraca (&lt;2,5)</span>
+    <span style="--c:var(--mod)">Moderada (2,5–7,5)</span>
+    <span style="--c:var(--heavy)">Forte (7,5–20)</span>
+    <span style="--c:var(--vheavy)">Muito forte (&gt;20)</span>
+  </div>
+  <div class="foot">
+    Valores em mm por hora (litros por m²). Cada linha é a chuva acumulada nessa hora.
+    Horas passadas: estimativa do modelo (não é pluviómetro); horas futuras: previsão e probabilidade.
+    Fonte: <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a>.
+    Atualiza sozinho a cada 10 min. <button id="reload">Atualizar</button>
+  </div>
+</div>
+
+<script>
+const LAT = 41.514435, LON = -8.408312, TZ = 'Europe/Lisbon';
+const URL_API = 'https://api.open-meteo.com/v1/forecast?latitude=' + LAT + '&longitude=' + LON +
+  '&hourly=precipitation,precipitation_probability&past_hours=14&forecast_hours=14&timezone=' + TZ;
+
+function lisbonNow() {
+  const p = {};
+  new Intl.DateTimeFormat('en-CA', { timeZone: TZ, hourCycle: 'h23',
+    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+    .formatToParts(new Date()).forEach(x => { p[x.type] = x.value; });
+  return p.year + '-' + p.month + '-' + p.day + 'T' + p.hour + ':' + p.minute;
+}
+const toMs = s => Date.parse(s + 'Z');
+const fmt = ms => new Date(ms).toISOString().slice(0, 16);
+
+function classify(mm) {
+  if (mm < 0.1) return { n: 0, label: 'Seco', ico: '☁️', col: 'var(--dry)' };
+  if (mm < 2.5) return { n: 1, label: 'Chuva fraca', ico: '🌦️', col: 'var(--light)' };
+  if (mm < 7.5) return { n: 2, label: 'Chuva moderada', ico: '🌧️', col: 'var(--mod)' };
+  if (mm < 20)  return { n: 3, label: 'Chuva forte', ico: '🌧️', col: 'var(--heavy)' };
+  return { n: 4, label: 'Chuva muito forte', ico: '⛈️', col: 'var(--vheavy)' };
+}
+
+// Cada valor da Open-Meteo = chuva acumulada na hora que TERMINA nesse instante.
+function buildRows(hourly, nowLocal) {
+  const map = {};
+  hourly.time.forEach((t, i) => {
+    map[t] = { mm: hourly.precipitation[i], prob: hourly.precipitation_probability[i] };
+  });
+  const S = toMs(nowLocal.slice(0, 13) + ':00'); // início da hora atual
+  const H = 3600e3, rows = [];
+  for (let k = -12; k <= 11; k++) {
+    const start = S + k * H, end = start + H;
+    const d = map[fmt(end)] || {};
+    rows.push({
+      kind: k < 0 ? 'past' : k === 0 ? 'now' : 'future',
+      start: fmt(start).slice(11), end: fmt(end).slice(11),
+      day: fmt(start).slice(8, 10) + '/' + fmt(start).slice(5, 7),
+      mm: d.mm == null ? null : d.mm,
+      prob: d.prob == null ? null : d.prob
+    });
+  }
+  return rows;
+}
+
+const f1 = n => n.toLocaleString('pt-PT', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+function render(rows) {
+  const max = Math.max(10, ...rows.map(r => r.mm || 0));
+  let html = '<div class="list">', last = '';
+  const sepName = { past: 'Últimas 12 horas', now: 'Agora', future: 'Próximas horas' };
+  rows.forEach(r => {
+    if (r.kind !== last) {
+      if (!(last === 'now' && r.kind === 'future')) html += '<div class="sep">' + sepName[r.kind] + '</div>';
+      last = r.kind;
+    }
+    const has = r.mm != null, c = classify(has ? r.mm : 0);
+    const w = has ? Math.max(r.mm > 0.04 ? 4 : 0, Math.min(100, r.mm / max * 100)) : 0;
+    const prob = (r.kind !== 'past' && r.prob != null) ? r.prob + '% prob.' : '';
+    html += '<div class="row ' + r.kind + '">' +
+      '<div class="hora">' + r.start + '–' + r.end + '<small>' + r.day + (r.kind === 'now' ? ' · agora' : '') + '</small></div>' +
+      '<div class="ico">' + (has ? c.ico : '–') + '</div>' +
+      '<div><div class="bar"><i style="width:' + w + '%;background:' + c.col + '"></i></div>' +
+      '<div class="desc">' + (has ? c.label : 'sem dados') + '</div></div>' +
+      '<div class="mm">' + (has ? f1(r.mm) + ' mm' : '–') + '<small>' + prob + '</small></div></div>';
+  });
+  document.getElementById('out').innerHTML = html + '</div>';
+  const sum = a => a.reduce((s, r) => s + (r.mm || 0), 0);
+  document.getElementById('sumPast').textContent = f1(sum(rows.filter(r => r.kind === 'past'))) + ' mm';
+  document.getElementById('sumFut').textContent = f1(sum(rows.filter(r => r.kind !== 'past'))) + ' mm';
+}
+
+async function load() {
+  const sub = document.getElementById('sub');
+  try {
+    const res = await fetch(URL_API, { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    render(buildRows(data.hourly, lisbonNow()));
+    sub.textContent = 'Atualizado às ' + lisbonNow().slice(11) + ' (hora de Lisboa) · 12h anteriores + agora + 11h seguintes';
+  } catch (e) {
+    sub.textContent = 'Erro a obter dados';
+    document.getElementById('out').innerHTML = '<div class="err">Não consegui obter os dados (' +
+      String(e.message || e) + '). Abra este ficheiro diretamente no browser, com internet, e carregue em Atualizar.</div>';
+  }
+}
+document.getElementById('reload').addEventListener('click', load);
+load();
+setInterval(load, 10 * 60 * 1000);
+</script>
+</body>
+</html>
