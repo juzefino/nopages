@@ -261,7 +261,7 @@ $('ir').onclick=comeca;
 function fim(){
   jogo=false;['esq','dir','som','prox'].forEach(i=>$(i).style.display='none');$('msg').textContent='';toque=0;tecla={};
   $('titulo').textContent='O Costa chegou ao trabalho!';$('relogio').textContent='';
-  $('texto').textContent=`Com o carro arranjado, lá pegou. Picou o ponto às ${hora()}, depois de ${buracos} ${buracos===1?'buraco':'buracos'}. O chefe fingiu que não viu.`;
+  $('texto').textContent=`O Costa chegou ao seu destino! Picou o ponto às ${hora()}, depois de ${buracos} ${buracos===1?'buraco':'buracos'}. O chefe fingiu que não viu.`;
   $('ir').textContent='Empurrar outra vez';$('painel').style.display='block';
   [523,659,784,1047].forEach((f,i)=>setTimeout(()=>tom(f,f,.25,'triangle'),i*140));
 }
