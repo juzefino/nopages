@@ -38,7 +38,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #0a66ff;outline-offse
 <button id="som">Som: ligado</button>
 <div id="painel">
   <h1 id="titulo">Vamos ajudar o Costa a chegar ao trabalho</h1>
-  <p id="texto">O A3 não pega, faltam-lhe duas portas e está a cair aos bocados. Empurra, apanha fita-cola e portas e foge aos buracos.</p>
+  <p id="texto">O A3 não pega, as portas estão podres, e o carro está a cair aos bocados. Empurra, apanha fita-cola e portas novas, e foge aos buracos!</p>
   <button id="ir">Começar a empurrar</button>
   <p><small>Setas ou A/D no computador. No telemóvel, carrega nos lados do ecrã.</small></p>
 </div>
@@ -247,7 +247,8 @@ $('som').onclick=e=>{mudo=!mudo;e.target.textContent='Som: '+(mudo?'desligado':'
 
 /* jogo */
 let jogo=false,x=0,tempo=0,prox=0,buracos=0,susto=0,msgT=0,objetos=[],tecla={},toque=0;
-const hora=()=>{const m=9*60+Math.floor(tempo);return String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+const MINUTOS_POR_SEGUNDO=1.5; /* velocidade do relógio */
+const hora=()=>{const m=9*60+Math.floor(tempo*MINUTOS_POR_SEGUNDO);return String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
 function diz(t){$('msg').textContent=t;msgT=1.8}
 function comeca(){
   try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
