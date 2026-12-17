@@ -7,22 +7,19 @@
 <script>
 // ============ CONFIGURAÇÃO: edita só este bloco ============
 
+// Em cada local, um ponto na rua a medir: "latitude,longitude"
 const LOCALIZACOES = [
-  { nome: "Frei Bartolomeu",          // Minho Center → Braga Parque
-    inicio: "41.54476555914905,-8.404260906979614",
-    fim:    "41.54562474911516,-8.404529127870585" },
-  { nome: "31 de Janeiro",            // → Largo da Senhora-a-Branca
-    inicio: "41.5479539139607,-8.414652458629446",
-    fim:    "41.54872473850567,-8.415239862384569" },
+  { nome: "Frei Bartolomeu", ponto: "41.54476555914905,-8.404260906979614" },  // para o Braga Parque
+  { nome: "31 de Janeiro",   ponto: "41.5479539139607,-8.414652458629446" },   // para a Senhora-a-Branca
 ];
 
 // Deixa vazio para a página pedir a chave e guardá-la só neste browser.
 const CHAVE_TOMTOM = "";
 
 const INTERVALO_SEGUNDOS = 120;
-const ATRASO_MINIMO = 20;   // abaixo deste atraso (segundos) fica sempre verde
-const RACIO_AMARELO = 1.15; // acima disto: amarelo
-const RACIO_VERMELHO = 1.4; // acima disto: vermelho
+// Velocidade atual em percentagem da velocidade com a estrada livre
+const LIMITE_VERDE = 75;    // a partir daqui: verde
+const LIMITE_AMARELO = 50;  // a partir daqui: amarelo; abaixo: vermelho
 
 // ===========================================================
 </script>
@@ -108,31 +105,22 @@ function mostrar(li, cor, texto) {
 }
 
 async function consultar(local) {
-  const pontos = [local.inicio, ...(local.via || []), local.fim]
-    .map(p => p.replace(/\s/g, "")).join(":");
-  const url = `https://api.tomtom.com/routing/1/calculateRoute/${pontos}/json` +
-    `?key=${encodeURIComponent(chave)}&traffic=true&travelMode=car` +
-    `&computeTravelTimeFor=all&routeRepresentation=summaryOnly`;
+  const url = "https://api.tomtom.com/traffic/services/4/flowSegmentData/absolute/10/json" +
+    `?point=${local.ponto.replace(/\s/g, "")}&unit=kmph&key=${encodeURIComponent(chave)}`;
   const resposta = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(15000) });
   if (!resposta.ok) {
-    const motivos = { 400: "coordenadas inválidas", 403: "chave recusada", 429: "limite de pedidos atingido" };
+    const motivos = { 400: "ponto inválido ou sem dados", 403: "chave recusada", 429: "limite de pedidos atingido" };
     throw new Error(motivos[resposta.status] || `erro ${resposta.status}`);
   }
-  return (await resposta.json()).routes[0].summary;
+  return (await resposta.json()).flowSegmentData;
 }
 
-function avaliar(s) {
-  const semTransito = s.noTrafficTravelTimeInSeconds;
-  const atraso = Math.max(0, s.travelTimeInSeconds - semTransito);
-  const racio = s.travelTimeInSeconds / semTransito;
-  let cor = "verde";
-  if (atraso >= ATRASO_MINIMO && racio > RACIO_AMARELO) {
-    cor = racio > RACIO_VERMELHO ? "vermelho" : "amarelo";
-  }
-  const minutos = Math.max(1, Math.round(s.travelTimeInSeconds / 60));
-  const extra = atraso >= 30 ? `+${Math.max(1, Math.round(atraso / 60))} min de trânsito` : "sem atraso";
-  const km = (s.lengthInMeters / 1000).toFixed(1).replace(".", ",");
-  return { cor, texto: `${minutos} min · ${km} km · ${extra}` };
+function avaliar(d) {
+  if (d.roadClosure) return { cor: "vermelho", texto: "Estrada cortada" };
+  const percentagem = 100 * d.currentSpeed / d.freeFlowSpeed;
+  const cor = percentagem >= LIMITE_VERDE ? "verde"
+            : percentagem >= LIMITE_AMARELO ? "amarelo" : "vermelho";
+  return { cor, texto: `${d.currentSpeed} km/h (livre: ${d.freeFlowSpeed} km/h) · confiança ${Math.round(d.confidence * 100)}%` };
 }
 
 async function atualizar() {
