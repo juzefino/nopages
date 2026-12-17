@@ -207,10 +207,10 @@ bola(.06,0xe39a74,0,.97,-.31,tronco);
 
 /* peças */
 const TIPOS={
-  fita:{nome:'Fita-cola',max:5,frase:'Mais fita! Fica como novo'},
-  porta:{nome:'Porta',max:2,frase:'Porta nova. A cor é que não bate'}
+  fita:{nome:'Fita-cola',max:3,frase:'Mais fita! Fica como novo'},
+  porta:{nome:'Porta',max:2,frase:'Porta nova, agora já não chia...'}
 };
-const ORDEM=['fita','porta','fita','fita','porta','fita','fita'];
+const ORDEM=['fita','porta','fita','porta','fita'];
 let tem={fita:0,porta:0};
 function seguinte(){const c={fita:0,porta:0};return ORDEM.find(k=>++c[k]>tem[k])}
 function atualiza(){
@@ -311,7 +311,7 @@ function ciclo(agora){
       const bateu=Math.abs(o.position.x-x)<1.25&&Math.abs(o.position.z)<1.7;
       if(bateu||o.position.z>9){scene.remove(o);objetos.splice(objetos.indexOf(o),1);if(bateu&&jogo)choca(o)}
     }
-    chia-=dt;if(chia<=0){tem.porta>1&&tem.fita>4?0:chiar();chia=.8+Math.random()*1.6}
+    chia-=dt;if(chia<=0){chiar();chia=.8+Math.random()*1.6}
     if(msgT>0&&(msgT-=dt)<=0)$('msg').textContent='';
   }
   /* o carro, torto e a abanar */
