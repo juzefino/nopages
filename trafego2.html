@@ -170,7 +170,7 @@ function compararPercursos(tempos) {
   }
   const i = tempos.indexOf(minimo);
   linhas[i].classList.add("melhor");
-  const titulo = diferenca < EMPATE_SEGUNDOS ? "Quase empate, mas mais rápido" : "Mais rápido";
+  const titulo = diferenca < EMPATE_SEGUNDOS ? "Ligeiramente mais rápido" : "Mais rápido";
   $("resultado").textContent =
     `${titulo}: ${PERCURSOS[i].nome}, ${PERCURSOS[i].rua} (menos ${emMinutos(diferenca)})`;
 }
