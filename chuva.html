@@ -128,6 +128,7 @@ function buildRows(hourly, nowLocal) {
 
 const f1 = n => n.toLocaleString('pt-PT', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
+let firstLoad = true;
 function render(rows) {
   const max = Math.max(10, ...rows.map(r => r.mm || 0));
   let html = '<div class="list">', last = '';
@@ -148,6 +149,11 @@ function render(rows) {
       '<div class="mm">' + (has ? f1(r.mm) + ' mm' : '–') + '<small>' + prob + '</small></div></div>';
   });
   document.getElementById('out').innerHTML = html + '</div>';
+  if (firstLoad) {
+    firstLoad = false;
+    const nowRow = document.querySelector('.row.now');
+    if (nowRow) nowRow.scrollIntoView({ block: 'center' });
+  }
   const sum = a => a.reduce((s, r) => s + (r.mm || 0), 0);
   document.getElementById('sumPast').textContent = f1(sum(rows.filter(r => r.kind === 'past'))) + ' mm';
   document.getElementById('sumFut').textContent = f1(sum(rows.filter(r => r.kind !== 'past'))) + ' mm';
@@ -167,7 +173,7 @@ async function load() {
       String(e.message || e) + '). Abra este ficheiro diretamente no browser, com internet, e carregue em Atualizar.</div>';
   }
 }
-document.getElementById('reload').addEventListener('click', load);
+document.getElementById('reload').addEventListener('click', () => { firstLoad = true; load(); });
 load();
 setInterval(load, 10 * 60 * 1000);
 </script>
