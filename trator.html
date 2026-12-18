@@ -248,11 +248,11 @@ $('som').onclick=e=>{mudo=!mudo;e.target.textContent='Som: '+(mudo?'desligado':'
 
 /* jogo */
 let jogo=false,x=0,tempo=0,prox=0,buracos=0,susto=0,msgT=0,objetos=[],tecla={},toque=0;
-const MINUTOS_POR_SEGUNDO=3; /* velocidade do relógio */
+const MINUTOS_POR_SEGUNDO=4; /* velocidade do relógio */
 const hora=()=>{const m=(9*60+Math.floor(tempo*MINUTOS_POR_SEGUNDO))%1440; /* volta às 00:00 depois das 23:59 */return String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
 
 /* dia e noite: começa a escurecer a INICIO_NOITE e é noite uma hora depois */
-const INICIO_NOITE=11*60; /* TESTE: 11:00. Valor final: 18*60 */
+const INICIO_NOITE=16*60; /* 16:00 */
 const DIA=new THREE.Color(0xa9d3ea),NOITE=new THREE.Color(0x0a1230),SOL_DIA=new THREE.Color(0xfff2d8),SOL_NOITE=new THREE.Color(0x7d93d6);
 const faroisLuz=new THREE.SpotLight(0xfff0c0,0,40,.7,.6,1);faroisLuz.position.set(0,.8,-2.1);faroisLuz.target.position.set(0,.2,-14);carro.add(faroisLuz,faroisLuz.target);
 const estrelas=(()=>{const p=[];for(let i=0;i<180;i++){const a=Math.random()*Math.PI*2,e=.15+Math.random()*1.2,r=100;p.push(Math.cos(a)*Math.cos(e)*r,Math.sin(e)*r,Math.sin(a)*Math.cos(e)*r)}
